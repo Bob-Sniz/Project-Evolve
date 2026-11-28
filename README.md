@@ -2,7 +2,7 @@
 
 An experimental intelligent system designed to learn, reason, evaluate experiences, and progressively improve its approach to solving problems.
 
-Overview
+**Overview**
 
 Project EVOLVE is an ongoing Python development project exploring how a system can develop its problem-solving capabilities through experience.
 
@@ -10,37 +10,33 @@ The central idea is to create a system that does more than execute predefined in
 
 The long-term vision is to develop a system capable of receiving tasks, determining appropriate approaches, executing processes, evaluating results, and improving its future performance through accumulated experience.
 
-Core Architecture
+**Core Architecture**
 
 The project is built around five conceptual components:
 
-Component
-
-Responsibility
-
-SENTINEL
+**SENTINEL**
 
 Observes tasks, processes, and outcomes, preserving relevant evidence.
 
-TRACE
+**TRACE**
 
 Maintains records of experiences and their progression over time.
 
-NEXUS
+**NEXUS**
 
 Identifies relationships between experiences, operations, and information.
 
-DIGITAL DNA
+**DIGITAL DNA**
 
 Explores the identification of recurring behavioural patterns and characteristics.
 
-FORGE
+**FORGE**
 
 Provides a conceptual space for experimentation, testing, and refining approaches.
 
 These components represent the intended architecture and are being developed progressively.
 
-Development Approach
+**Development Approach**
 
 EVOLVE is being developed incrementally, with emphasis on understanding each component before expanding the system.
 
@@ -58,7 +54,8 @@ Checking consistency between recorded and observed information.
 
 Handling missing, incomplete, or conflicting information.
 
-Technology Stack
+
+**Technology Stack**
 
 Programming Language: Python
 
@@ -68,18 +65,20 @@ Version Control: Git
 
 Repository Hosting: GitHub
 
-Project Status
+
+**Project Status**
 
 <em>Active development — Experimental stage.</em>
 
 The project is being built progressively. Its architecture, capabilities, and implementation will evolve as development continues.
 
-Long-Term Vision
+
+**Long-Term Vision**
 
 The ultimate objective is to explore the development of a system that can receive a task and independently determine how to approach it, learn from execution, evaluate its performance, and apply accumulated experience to future tasks.
 
 The guiding idea is simple:
 
-Don't just teach the system what to do. Build a system that can learn how to do things better.
+<em>Don't just teach the system what to do. Build a system that can learn how to do things better.</em>
 
 Project EVOLVE — An experiment in progressive intelligence.
