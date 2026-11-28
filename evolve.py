@@ -1,11 +1,8 @@
 """
 PROJECT EVOLVE
-Day 4 reconstruction — consolidated working version
+This is the record as per Day 4, calculated by the tasks, which makes a day, not normal time hours.
 
-This is a reconstruction from the recorded project decisions and examples.
-It is not a byte-for-byte recovery of the inaccessible original file.
-
-Known project decisions preserved:
+It has the following project decisions, so far:
 - Experience schema order:
   id, problem, context, strategy, process, result, success,
   performance, evaluation
@@ -16,11 +13,6 @@ Known project decisions preserved:
   success, and performance tolerance.
 - Consistency checking compares recorded, actual, and evaluated steps.
 - Conflicting evidence produces an explicitly inconclusive result.
-
-Run:
-    python evolve.py
-
-No third-party packages are required.
 """
 
 from __future__ import annotations
@@ -30,25 +22,6 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 import json
 import math
-
-
-# ---------------------------------------------------------------------------
-# Core project data
-# ---------------------------------------------------------------------------
-
-experiences: list[dict[str, Any]] = []
-
-# Keep this as a separate knowledge structure. It is not an experience record.
-knowledge: dict[str, Any] = {
-    "operations": {
-        "addition": {
-            "type": "arithmetic",
-            "description": "Combines two or more numeric values.",
-        }
-    },
-    "patterns": {},
-    "lessons": [],
-}
 
 
 # ---------------------------------------------------------------------------
