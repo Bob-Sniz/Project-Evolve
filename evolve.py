@@ -23,6 +23,16 @@ from typing import Any, Optional
 import json
 import math
 
+# ---------------------------------------------------------------------------
+# EVOLVE's shared memory
+# ---------------------------------------------------------------------------
+
+experiences = []
+
+knowledge = {
+    "operations": {},
+    "patterns": {},
+}
 
 # ---------------------------------------------------------------------------
 # Utility functions
@@ -44,6 +54,11 @@ def safe_number(value: Any) -> Optional[float]:
         return None
 
     return number
+
+
+def safe_dict(value: Any) -> dict[str, Any]:
+    """Return a dictionary when possible; otherwise return an empty one."""
+    return value if isinstance(value, dict) else {}
 
 
 def get_problem_type(problem: Any) -> str:
@@ -195,20 +210,29 @@ def compare_experiences(
     within time_tolerance seconds. If either time is absent, that dimension
     is not treated as a match.
     """
-    first_operation = first.get("operation", {})
-    second_operation = second.get("operation", {})
+    first_operation = safe_dict(first.get("operation"))
+    second_operation = safe_dict(second.get("operation"))
 
-    first_type = get_problem_type(first.get("problem"))
-    second_type = get_problem_type(second.get("problem"))
+    first_problem = first.get("problem")
+    second_problem = second.get("problem")
 
-    first_steps = first.get("performance", {}).get("steps")
-    second_steps = second.get("performance", {}).get("steps")
+    first_type = get_problem_type(first_problem)
+    second_type = get_problem_type(second_problem)
+
+    first_performance = safe_dict(first.get("performance"))
+    second_performance = safe_dict(second.get("performance"))
+
+    first_strategy = first.get("strategy", {})
+    second_strategy = second.get("strategy", {})
+
+    first_steps = first_performance.get("steps")
+    second_steps = second_performance.get("steps")
 
     first_time = safe_number(
-        first.get("performance", {}).get("time_taken")
+        first_performance.get("time_taken")
     )
     second_time = safe_number(
-        second.get("performance", {}).get("time_taken")
+        second_performance.get("time_taken")
     )
 
     time_match: Optional[bool]
@@ -217,21 +241,63 @@ def compare_experiences(
     else:
         time_match = abs(first_time - second_time) <= time_tolerance
 
+    first_operation_name = first_operation.get("name")
+    second_operation_name = second_operation.get("name")
+
     checks = {
-        "problem_type": first_type == second_type,
+        "problem_type": (
+            first_type == second_type
+            if (
+                first_problem is not None
+                and first_problem != ""
+                and second_problem is not None
+                and second_problem != ""
+                )
+            else None
+            ),
         "operation": (
-            first_operation.get("name")
-            == second_operation.get("name")
-        ),
+            first_operation_name == second_operation_name
+            if (
+                isinstance(first_operation_name, str)
+                and first_operation_name.strip()
+                and isinstance(second_operation_name, str)
+                and second_operation_name.strip()
+                )
+            else None
+            ),
         "strategy": (
-            _normalise(first.get("strategy", {}))
-            == _normalise(second.get("strategy", {}))
+                _normalise(first_strategy) == _normalise(second_strategy)
+                if (
+                    isinstance(first_strategy, dict)
+                    and bool(first_strategy)
+                    and isinstance(second_strategy, dict)
+                    and bool(second_strategy)
+                )
+                else None
         ),
-        "steps": first_steps == second_steps,
+        "steps": (
+            first_steps == second_steps
+            if (
+                isinstance(first_steps, int)
+                and not isinstance(first_steps, bool)
+                and first_steps >= 0
+                and isinstance(second_steps, int)
+                and not isinstance(second_steps, bool)
+                and second_steps >= 0
+                )
+                else None
+                ),
         "success": (
-            first.get("success") is True
-            and second.get("success") is True
-        ),
+            False if (
+                first.get("success") is False
+                or second.get("success") is False
+                )
+            else True if (
+                first.get("success") is True
+                and second.get("success") is True
+                )
+            else None
+                    ),
         "performance": time_match,
     }
 
@@ -243,7 +309,10 @@ def compare_experiences(
     similarity = matches / total if total else 0.0
 
     return {
-        "similar": all(value is True for value in checks.values()),
+        "similar": (
+            False if any(value is False for value in checks.values())
+            else None if any(value is None for value in checks.values())
+            else True),
         "similarity": round(similarity, 3),
         "checks": checks,
         "matches": matches,
@@ -269,7 +338,8 @@ def find_similar_experiences(
             time_tolerance=time_tolerance,
         )
 
-        if comparison["similarity"] >= threshold:
+        if (comparison["similar"] is True
+        and comparison["similarity"] >= threshold):
             matches.append({
                 "experience": known_experience,
                 "comparison": comparison,
@@ -458,7 +528,7 @@ def display_experience(experience: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    print_section("PROJECT EVOLVE — DAY 4 RECONSTRUCTION")
+    print_section("PROJECT EVOLVE — DAY 4 COMPLETE")
     print("Initialising core structures...")
 
     exp_0001 = load_known_experiment()
@@ -495,7 +565,7 @@ def main() -> None:
     print_section("PROJECT STATUS")
     print(f"Experiences recorded: {len(experiences)}")
     print("Known experiment restored: EXP-0001")
-    print("Day 4 status: RECONSTRUCTED BASELINE — NOT DECLARED COMPLETE")
+    print("Day 4 status: DECLARED COMPLETE")
     print("Day 5: NOT STARTED")
 
 def run_security_pipeline(apply_patches: bool = False) -> dict[str, Any]:
@@ -518,4 +588,3 @@ if __name__ == "__main__":
         run_security_pipeline(apply_patches="--apply-patches" in sys.argv)
     else:
         main()
-
