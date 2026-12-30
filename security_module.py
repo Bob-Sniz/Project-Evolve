@@ -412,6 +412,7 @@ def _next_experience_id() -> str:
     return f"SEC-{_finding_counter:04d}"
 
 
+
 def record_finding_as_experience(
     package: dict[str, str],
     explanation: dict[str, Any],
@@ -421,13 +422,41 @@ def record_finding_as_experience(
 ) -> dict[str, Any]:
     """Wrap one security finding in EVOLVE's standard experience schema.
 
-    This is what makes the finding something EVOLVE's existing
-    similarity/consistency/knowledge machinery can reason about later,
-    the same way it reasons about EXP-0001.
+    Records the verification outcome separately from operational
+    remediation so EVOLVE does not confuse missing evidence with success.
     """
-    success = verification["status"] == "no_known_cve" or patch_result.get(
-        "applied", False
-    )
+
+    verification_status = verification["status"]
+
+    # A security check is not proof that a package is secure.
+    if verification_status == "confirmed_vulnerable":
+        success = False
+    else:
+        success = None
+
+    remediation = {
+        "proposed": patch.get("action") == "upgrade",
+        "attempted": not patch_result.get("dry_run", False)
+        and patch.get("action") == "upgrade",
+        "applied": patch_result.get("applied", False),
+        "verified": False,
+    }
+
+    evaluation_notes = [
+        verification["detail"],
+        "No remediation is considered verified without a fresh "
+        "vulnerability check after the upgrade.",
+    ]
+
+    if remediation["applied"]:
+        evaluation_notes.append(
+            "An upgrade command completed, but remediation remains "
+            "unverified."
+        )
+    elif remediation["proposed"]:
+        evaluation_notes.append(
+            "An upgrade was proposed but not applied."
+        )
 
     experience = evolve.create_experience(
         experience_id=_next_experience_id(),
@@ -449,19 +478,23 @@ def record_finding_as_experience(
             "Patch: propose/apply an upgrade if a match was confirmed.",
             "Report: record the outcome as an EVOLVE experience.",
         ],
-        result=verification,
+        result={
+            **verification,
+            "remediation": remediation,
+        },
         success=success,
         performance={"steps": 5},
         evaluation={
             "evaluated": True,
             "outcome_accepted": success,
-            "notes": [verification["detail"]],
+            "notes": evaluation_notes,
         },
     )
 
     stored = evolve.record_experience(experience)
     evolve.update_knowledge(stored)
     return stored
+
 
 
 def build_report(experiences: list[dict[str, Any]]) -> dict[str, Any]:

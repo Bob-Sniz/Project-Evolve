@@ -1,0 +1,12 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^python -c \"from learning_module import find_learning_candidates; print\\(find_learning_candidates\\.__module__\\)\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^python -m py_compile evolve\\.py && python evolve\\.py$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

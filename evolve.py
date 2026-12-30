@@ -1,27 +1,17 @@
-"""
-PROJECT EVOLVE
-This is the record as per Day 4, calculated by the tasks, which makes a day, not normal time hours.
-
-It has the following project decisions, so far:
-- Experience schema order:
-  id, problem, context, strategy, process, result, success,
-  performance, evaluation
-- A separate top-level "operation" object.
-- A persistent-in-memory "knowledge" dictionary.
-- EXP-0001: 25 + 17 = 42, successful, time_taken 0.20, steps 4.
-- Similarity considers problem type, operation, strategy, steps,
-  success, and performance tolerance.
-- Consistency checking compares recorded, actual, and evaluated steps.
-- Conflicting evidence produces an explicitly inconclusive result.
-"""
-
 from __future__ import annotations
-
 from copy import deepcopy
 from datetime import datetime, timezone
+import sys
 from typing import Any, Optional
 import json
 import math
+from learning_module import (
+    find_learning_candidates,
+    extract_lessons,
+    learn_from_experience,
+    recommend_strategy,
+)
+from problem_interface import receive_problem
 
 # ---------------------------------------------------------------------------
 # EVOLVE's shared memory
@@ -90,7 +80,7 @@ def create_experience(
     strategy: Optional[dict[str, Any]] = None,
     process: Optional[list[Any]] = None,
     result: Any = None,
-    success: bool = False,
+    success: Optional[bool] = False,
     performance: Optional[dict[str, Any]] = None,
     evaluation: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
@@ -108,7 +98,7 @@ def create_experience(
         "strategy": strategy if strategy is not None else {},
         "process": process if process is not None else [],
         "result": result,
-        "success": bool(success),
+        "success": success,
         "performance": performance if performance is not None else {},
         "evaluation": evaluation if evaluation is not None else {},
         "operation": operation,
@@ -204,7 +194,7 @@ def compare_experiences(
     time_tolerance: float = 0.10,
 ) -> dict[str, Any]:
     """
-    Compare two experiences using the Day 4 similarity dimensions.
+    Compare two experiences using the configured similarity dimensions.
 
     Performance time is considered close when the absolute difference is
     within time_tolerance seconds. If either time is absent, that dimension
@@ -528,12 +518,133 @@ def display_experience(experience: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    print_section("PROJECT EVOLVE — DAY 4 COMPLETE")
+    print_section("PROJECT EVOLVE")
     print("Initialising core structures...")
 
     exp_0001 = load_known_experiment()
     record_experience(exp_0001)
     update_knowledge(exp_0001)
+
+    print_section("STRATEGY RECOMMENDATION TEST")
+
+    test_learning_results = [
+        {
+            "experience_id": "EXP-0001",
+            "similarity": 1.0,
+            "outcome": "successful",
+            "lesson": {
+                "strategy": deepcopy(exp_0001["strategy"]),
+            },
+        }
+    ]
+
+    recommendation = recommend_strategy(
+        test_learning_results,
+        normalise_fn=_normalise,
+    )
+
+    print(json.dumps(recommendation, indent=4, ensure_ascii=False))
+
+    print_section("CONFLICTING EVIDENCE TEST")
+
+    conflicting_results = [
+        {
+            "experience_id": "EXP-SUCCESS",
+            "similarity": 1.0,
+            "outcome": "successful",
+            "lesson": {
+                "strategy": deepcopy(exp_0001["strategy"]),
+            },
+        },
+        {
+            "experience_id": "EXP-FAILED",
+            "similarity": 0.9,
+            "outcome": "failed",
+            "lesson": {
+                "strategy": deepcopy(exp_0001["strategy"]),
+            },
+        },
+    ]
+
+    conflict_recommendation = recommend_strategy(
+        conflicting_results,
+        normalise_fn=_normalise,
+    )
+
+    print(json.dumps(
+        conflict_recommendation,
+        indent=4,
+        ensure_ascii=False,
+    ))
+
+    print_section("NO SUCCESSFUL PRECEDENT TEST")
+
+    unsuccessful_results = [
+        {
+            "experience_id": "EXP-FAILED-002",
+            "similarity": 0.9,
+            "outcome": "failed",
+            "lesson": {
+                "strategy": deepcopy(exp_0001["strategy"]),
+            },
+        },
+        {
+            "experience_id": "EXP-UNCERTAIN-001",
+            "similarity": 0.85,
+            "outcome": "inconclusive",
+            "lesson": {
+                "strategy": deepcopy(exp_0001["strategy"]),
+            },
+        },
+    ]
+
+    no_precedent = recommend_strategy(
+        unsuccessful_results,
+        normalise_fn=_normalise,
+    )
+
+    print(json.dumps(
+        no_precedent,
+        indent=4,
+        ensure_ascii=False,
+    ))
+
+    print_section("ONLY INCONCLUSIVE EXPERIENCES TEST")
+
+    inconclusive_results = [
+        {
+            "experience_id": "EXP-UNCERTAIN-002",
+            "similarity": 0.88,
+            "outcome": "inconclusive",
+            "lesson": {
+                "strategy": deepcopy(exp_0001["strategy"]),
+            },
+        },
+    ]
+
+    only_inconclusive = recommend_strategy(
+        inconclusive_results,
+        normalise_fn=_normalise,
+    )
+
+    print(json.dumps(
+        only_inconclusive,
+        indent=4,
+        ensure_ascii=False,
+    ))
+
+    print_section("EMPTY LEARNING HISTORY TEST")
+
+    empty_recommendation = recommend_strategy(
+        [],
+        normalise_fn=_normalise,
+    )
+
+    print(json.dumps(
+        empty_recommendation,
+        indent=4,
+        ensure_ascii=False,
+    ))
 
     print("\nExperience recorded:")
     display_experience(exp_0001)
@@ -551,8 +662,6 @@ def main() -> None:
     print(json.dumps(consistency, indent=4))
 
     print_section("SIMILARITY CHECK")
-    # Compare EXP-0001 with a second, temporary test case. This comparison
-    # target is not saved as an experiment and is not assigned an EXP ID.
     comparison_target = deepcopy(exp_0001)
     comparison_target["id"] = "TEMP-COMPARISON"
     comparison_target["problem"] = "30 + 12"
@@ -565,25 +674,26 @@ def main() -> None:
     print_section("PROJECT STATUS")
     print(f"Experiences recorded: {len(experiences)}")
     print("Known experiment restored: EXP-0001")
-    print("Day 4 status: DECLARED COMPLETE")
-    print("Day 5: NOT STARTED")
+    print("Day 5: STARTED, IN PROGRESS")
 
 def run_security_pipeline(apply_patches: bool = False) -> dict[str, Any]:
     """
     Run the Day 5 security arm (search -> understand -> verify -> patch ->
     report) and fold its findings into this module's shared `experiences`
     and `knowledge` structures.
-
-    Imported lazily, inside this function, rather than at module level,
-    because security_module.py itself imports evolve -- importing it at
-    the top of evolve.py would create a circular import.
     """
+    if __name__ == "__main__":
+        sys.modules["evolve"] = sys.modules[__name__]
+
     import security_module
-    return security_module.run_pipeline(apply_patches=apply_patches)
+
+    return security_module.run_pipeline(
+        apply_patches=apply_patches,
+        limit_packages=3,
+    )
 
 
 if __name__ == "__main__":
-    import sys
     if "--security" in sys.argv:
         run_security_pipeline(apply_patches="--apply-patches" in sys.argv)
     else:
